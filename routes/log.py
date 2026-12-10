@@ -1,43 +1,49 @@
 from flask import Blueprint, render_template, request, redirect, url_for
-from models import Order, User, Product
+from models import Log, User, Book
 from datetime import datetime
 
 # Blueprintの作成
-order_bp = Blueprint('order', __name__, url_prefix='/orders')
+log_bp = Blueprint('log', __name__, url_prefix='/logs')
 
 
-@order_bp.route('/')
+@log_bp.route('/')
 def list():
-    orders = Order.select()
-    return render_template('order_list.html', title='注文一覧', items=orders)
+    logs = (
+        Log.select(Log, User, Book)
+        .join(User)
+        .switch(Log)
+        .join(Book)
+        .order_by(Log.id)
+    )
+    return render_template('log_list.html', title='読書記録一覧', items=logs)
 
 
-@order_bp.route('/add', methods=['GET', 'POST'])
+@log_bp.route('/add', methods=['GET', 'POST'])
 def add():
     if request.method == 'POST':
         user_id = request.form['user_id']
-        product_id = request.form['product_id']
-        order_date = datetime.now()
-        Order.create(user=user_id, product=product_id, order_date=order_date)
-        return redirect(url_for('order.list'))
-    
+        book_id = request.form['book_id']
+        log_date = datetime.now()
+        Log.create(user=user_id, book=book_id, log_date=log_date)
+        return redirect(url_for('log.list'))
+
     users = User.select()
-    products = Product.select()
-    return render_template('order_add.html', users=users, products=products)
+    books = Book.select()
+    return render_template('log_add.html', users=users, books=books)
 
 
-@order_bp.route('/edit/<int:order_id>', methods=['GET', 'POST'])
-def edit(order_id):
-    order = Order.get_or_none(Order.id == order_id)
-    if not order:
-        return redirect(url_for('order.list'))
+@log_bp.route('/edit/<int:log_id>', methods=['GET', 'POST'])
+def edit(log_id):
+    log = Log.get_or_none(Log.id == log_id)
+    if not log:
+        return redirect(url_for('log.list'))
 
     if request.method == 'POST':
-        order.user = request.form['user_id']
-        order.product = request.form['product_id']
-        order.save()
-        return redirect(url_for('order.list'))
+        log.user = request.form['user_id']
+        log.book = request.form['book_id']
+        log.save()
+        return redirect(url_for('log.list'))
 
     users = User.select()
-    products = Product.select()
-    return render_template('order_edit.html', order=order, users=users, products=products)
+    books = Book.select()
+    return render_template('log_edit.html', log=log, users=users, books=books)
